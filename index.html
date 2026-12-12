@@ -75,7 +75,7 @@ Chemistry:['Some Basic Concepts of Chemistry','Structure of Atom','Periodic Tabl
 Biology:['The Living World','Biological Classification','Plant Kingdom','Animal Kingdom','Morphology of Flowering Plants','Anatomy of Flowering Plants','Structural Organisation in Animals','Cell: The Unit of Life','Biomolecules','Cell Cycle and Division','Transport in Plants','Mineral Nutrition','Photosynthesis','Respiration in Plants','Plant Growth and Development','Digestion and Absorption','Breathing and Exchange of Gases','Body Fluids and Circulation','Excretory Products','Locomotion and Movement','Neural Control','Chemical Coordination','Reproduction in Organisms','Sexual Reproduction in Flowering Plants','Human Reproduction','Reproductive Health','Principles of Inheritance','Molecular Basis of Inheritance','Evolution','Human Health and Disease','Microbes in Human Welfare','Biotechnology Principles','Biotechnology Applications','Organisms and Populations','Ecosystem','Biodiversity and Conservation']};
 var T=['Read','Rev 1','Rev 2','PYQs','Mocks'],S,open=null;
 try{S=JSON.parse(localStorage.getItem('pyq')||'')}catch(e){}
-S=S||{};S.log=S.log||{};S.tk=S.tk||{};S.ex=S.ex||{};if(!S.v2){S.log={};S.v2=1}
+S=S||{};S.log=S.log||{};S.tk=S.tk||{};S.ex=S.ex||{};if(!S.v3){S.log={};S.ss={};S.v3=1}
 function save(){try{localStorage.setItem('pyq',JSON.stringify(S))}catch(e){}}
 function norm(s){return s.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'')}
 function chs(sub){return CH[sub].concat(S.ex[sub]||[])}
@@ -110,11 +110,11 @@ function render(){
  document.getElementById('bars').innerHTML=bars;
  var h='';Object.keys(CH).forEach(function(sub){var L=chs(sub),tot=0,on=0,rows='';
   L.forEach(function(ch){var k=sub+'|'+ch,tk=S.tk[k]||{},E=es.filter(function(e){return e.sb===sub&&e.cn===ch}),
-   cc=E.filter(function(e){return e.r==='c'}).length,ww=E.filter(function(e){return e.r==='w'}).length,rv=E.filter(function(e){return e.rv||e.r==='w'});
+   cc=E.filter(function(e){return e.r==='c'}).length,ww=E.filter(function(e){return e.r==='w'}).length,rv=E.filter(function(e){return e.rv||e.r==='w'||(e.h||'').indexOf('w')>=0});
    T.forEach(function(x,i){tot++;if(tk[i])on++});
    rows+='<div class="row"><div class="rn"><span data-k="'+esc(k)+'">'+esc(ch)+'</span><small>'+(cc+ww)+' done'+(cc+ww?' · '+Math.round(100*cc/(cc+ww))+'%':'')+avgc(E)+(rv.length?' · 🔖'+rv.length:'')+'</small></div><div class="tk">'+
    T.map(function(x,i){return '<button class="'+(tk[i]?'on':'')+'" data-k="'+esc(k)+'" data-t="'+i+'">'+x+'</button>'}).join('')+'</div>';
-   if(open===k)rows+='<div class="rv">'+(rv.length?rv.map(function(e){return '<a target="_blank" rel="noopener" href="https://questions.examside.com'+esc(e.path||'')+'">'+(e.r==='w'?'✗ ':'🔖 ')+esc(e.tag||'')+' '+esc(e.q||'')+'</a>'}).join(''):'<span class="mu">Nothing to revisit yet.</span>')+'</div>';
+   if(open===k)rows+='<div class="rv">'+(rv.length?rv.map(function(e){return '<a target="_blank" rel="noopener" href="https://questions.examside.com'+esc(e.path||'')+'">'+(e.h?e.h.split('').map(function(x){return x==='c'?'✓':'✗'}).join('→')+' ':(e.r==='w'?'✗ ':'🔖 '))+esc(e.tag||'')+' '+esc(e.q||'')+'</a>'}).join(''):'<span class="mu">Nothing to revisit yet.</span>')+'</div>';
    rows+='</div>'});
   h+='<div class="card"><h2>'+sub+' <span class="mu">'+Math.round(100*on/tot)+'%</span></h2><div class="pg"><i style="width:'+(100*on/tot)+'%"></i></div>'+rows+'</div>'});
  document.getElementById('subs').innerHTML=h;save()}
