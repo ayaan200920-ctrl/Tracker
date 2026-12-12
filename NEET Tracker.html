@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEET Tracker</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1b1b1f;--mu:#6b6b76;--bd:#e3e1da;--ac:#4338ca;--ok:#16a34a;--no:#dc2626;--am:#d97706;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0e12;--card:#17171d;--tx:#ececf1;--mu:#9a9aa6;--bd:#2a2a33;--ac:#818cf8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e0e12;--card:#17171d;--tx:#ececf1;--mu:#9a9aa6;--bd:#2a2a33;--ac:#818cf8;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,sans-serif;padding:14px;max-width:760px;margin:auto}
+h1{font-size:22px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}.stats b{display:block;font-size:22px}.stats span{color:var(--mu);font-size:12px}
+.bars{display:flex;gap:6px;align-items:flex-end;height:70px;margin-top:10px}.bars div{flex:1;text-align:center;font-size:11px;color:var(--mu)}.bars i{display:block;background:var(--ac);border-radius:4px 4px 0 0;min-height:2px}
+textarea{width:100%;min-height:70px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:8px;font:12px monospace}
+button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:14px}button.g{background:var(--bd);color:var(--tx)}
+.pg{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:4px 0 10px}.pg i{display:block;height:100%;background:var(--ok)}
+.row{padding:8px 0;border-top:1px solid var(--bd)}.rn{display:flex;justify-content:space-between;gap:8px;font-weight:600}.rn small{color:var(--mu);font-weight:400;white-space:nowrap}
+.tk{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tk button{background:var(--bg);color:var(--mu);border:1px solid var(--bd);padding:5px 9px;font-size:12px}.tk button.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.rv a{color:var(--ac);display:block;font-size:13px;padding:3px 0}.mu{color:var(--mu);font-size:13px}
+</style></head><body>
+<h1>NEET Tracker</h1>
+<div class="card"><div class="stats" id="stats"></div><div class="bars" id="bars"></div></div>
+<div class="card"><h2>Import from ExamSIDE</h2>
+<textarea id="imp" placeholder="Paste the copied log here"></textarea>
+<p><button id="go">Add to tracker</button> <span class="mu" id="msg"></span></p></div>
+<div id="subs"></div>
+<div class="card"><h2>ExamSIDE script</h2>
+<p class="mu">Violentmonkey, tap +, paste, save. It adds ✓ Correct, ✗ Wrong and 🔖 buttons at the bottom of each question page.</p>
+<textarea id="src" readonly style="min-height:110px"></textarea>
+<p><button id="cp">Copy script</button></p></div>
+<script>
+var SCRIPT=String.raw`// ==UserScript==
+// @name         ExamSIDE PYQ Logger
+// @match        https://questions.examside.com/*
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_setClipboard
+// ==/UserScript==
+(function(){
+var K='pyqlog';
+function ld(){try{return JSON.parse(GM_getValue(K,'{}'))}catch(e){return {}}}
+function sv(o){GM_setValue(K,JSON.stringify(o))}
+function day(){var d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+function info(){
+ var p=location.pathname.split('/').filter(Boolean),i=p.indexOf('neet'),h=document.querySelector('h1');
+ var root=document.querySelector('main')||document.body,best='',n=0;
+ root.querySelectorAll('p,div,span').forEach(function(el){
+  if(el.closest('nav,aside,header,#pyqp'))return;
+  var t='';el.childNodes.forEach(function(c){if(c.nodeType===3)t+=c.textContent});
+  t=t.trim();if(t.length>n){n=t.length;best=t}});
+ var m=root.innerText.match(/(NEET|AIPMT)[^\n]{0,25}/);
+ return {id:location.pathname+'|'+best.slice(0,70),sb:(p[i+1]||'').toLowerCase(),ch:h?h.textContent.trim():(p[i+2]||''),tag:m?m[0].trim():'',q:best.slice(0,70),path:location.pathname};
+}
+var box=document.createElement('div');box.id='pyqp';
+box.style.cssText='position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#111;color:#fff;border:1px solid #444;border-radius:14px;padding:8px 10px;font:14px sans-serif;display:flex;gap:8px;align-items:center;box-shadow:0 4px 16px #0008';
+document.body.appendChild(box);
+function btn(l,f){var b=document.createElement('button');b.textContent=l;b.style.cssText='padding:8px 12px;border-radius:10px;border:0;font-size:15px;background:#333;color:#fff';b.onclick=f;box.appendChild(b);return b}
+var bc=btn('✓ Correct',function(){mark('c')}),bw=btn('✗ Wrong',function(){mark('w')}),br=btn('🔖',function(){mark('rv')});
+var st=document.createElement('span');box.appendChild(st);
+btn('Copy',function(){GM_setClipboard(JSON.stringify(Object.values(ld())));st.textContent='Copied!'});
+function mark(k){var I=info(),o=ld(),e=o[I.id]||{id:I.id,sb:I.sb,ch:I.ch,tag:I.tag,q:I.q,path:I.path,r:'',rv:0};
+ if(k==='rv')e.rv=e.rv?0:1;else e.r=(e.r===k?'':k);
+ e.d=e.d||day();e.t=new Date().toISOString();
+ if(!e.r&&!e.rv)delete o[I.id];else o[I.id]=e;sv(o);draw()}
+function draw(){var I=info(),o=ld(),e=o[I.id]||{},t=day(),L=Object.values(o).filter(function(x){return x.d===t});
+ var c=L.filter(function(x){return x.r==='c'}).length,w=L.filter(function(x){return x.r==='w'}).length;
+ bc.style.background=e.r==='c'?'#16a34a':'#333';bw.style.background=e.r==='w'?'#dc2626':'#333';br.style.background=e.rv?'#d97706':'#333';
+ box.style.display=/Start practice/i.test(document.body.innerText)?'none':'flex';
+ st.textContent='Today '+(c+w)+' (✓'+c+' ✗'+w+')'}
+setInterval(draw,800);draw();
+})();`;
+document.getElementById('src').value=SCRIPT;
+var CH={Physics:['Units and Measurement','Vector Algebra','Motion in a Straight Line','Motion in a Plane','Laws of Motion','Work, Energy and Power','Center of Mass and Collision','Rotational Motion','Gravitation','Properties of Matter','Heat and Thermodynamics','Oscillations','Waves','Electrostatics','Current Electricity','Capacitor','Moving Charges and Magnetism','Magnetism and Matter','Electromagnetic Induction','Alternating Current','Electromagnetic Waves','Geometrical Optics','Wave Optics','Dual Nature of Radiation','Atoms','Nuclei','Semiconductors'],
+Chemistry:['Some Basic Concepts of Chemistry','Structure of Atom','Periodic Table','Chemical Bonding','States of Matter','Thermodynamics','Chemical Equilibrium','Ionic Equilibrium','Redox Reactions','Solutions','Electrochemistry','Chemical Kinetics','Solid State','Surface Chemistry','s-Block','p-Block','d and f Block','Coordination Compounds','Hydrocarbons','Haloalkanes and Haloarenes','Alcohols, Phenols and Ethers','Aldehydes and Ketones','Carboxylic Acids','Amines','Biomolecules','Polymers','GOC and Isomerism','Environmental Chemistry'],
+Biology:['The Living World','Biological Classification','Plant Kingdom','Animal Kingdom','Morphology of Flowering Plants','Anatomy of Flowering Plants','Structural Organisation in Animals','Cell: The Unit of Life','Biomolecules','Cell Cycle and Division','Transport in Plants','Mineral Nutrition','Photosynthesis','Respiration in Plants','Plant Growth and Development','Digestion and Absorption','Breathing and Exchange of Gases','Body Fluids and Circulation','Excretory Products','Locomotion and Movement','Neural Control','Chemical Coordination','Reproduction in Organisms','Sexual Reproduction in Flowering Plants','Human Reproduction','Reproductive Health','Principles of Inheritance','Molecular Basis of Inheritance','Evolution','Human Health and Disease','Microbes in Human Welfare','Biotechnology Principles','Biotechnology Applications','Organisms and Populations','Ecosystem','Biodiversity and Conservation']};
+var T=['Read','Rev 1','Rev 2','PYQs','Mocks'],S,open=null;
+try{S=JSON.parse(localStorage.getItem('pyq')||'')}catch(e){}
+S=S||{};S.log=S.log||{};S.tk=S.tk||{};S.ex=S.ex||{};if(!S.v2){S.log={};S.v2=1}
+function save(){try{localStorage.setItem('pyq',JSON.stringify(S))}catch(e){}}
+function norm(s){return s.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'')}
+function chs(sub){return CH[sub].concat(S.ex[sub]||[])}
+function match(sub,ch){var n=norm(ch),l=chs(sub);
+ var f=l.find(function(c){return norm(c)===n})||l.find(function(c){return n.length>3&&(n.indexOf(norm(c))>=0||norm(c).indexOf(n)>=0)});
+ if(!f){f=ch;(S.ex[sub]=S.ex[sub]||[]).push(ch)}return f}
+function day(d){d=d||new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+document.getElementById('go').onclick=function(){
+ var m=document.getElementById('msg'),a;
+ try{a=JSON.parse(document.getElementById('imp').value);if(!Array.isArray(a))a=Object.values(a)}catch(e){m.textContent='That is not a copied log.';return}
+ var n=0;a.forEach(function(e){if(!e||!e.id)return;
+  var sub=e.sb?e.sb.charAt(0).toUpperCase()+e.sb.slice(1):'';if(!CH[sub]){sub=Object.keys(CH).find(function(s){return chs(s).some(function(c){return norm(c)===norm(e.ch||'')})})||'Physics'}
+  e.sb=sub;e.cn=match(sub,e.ch||'Unknown');S.log[e.id]=e;n++});
+ save();document.getElementById('imp').value='';m.textContent=n+' questions merged.';render()};
+document.getElementById('cp').onclick=function(){var t=document.getElementById('src');
+ try{navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}this.textContent='Copied'};
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-k]');if(!b)return;
+ var k=b.dataset.k;if(b.dataset.t!==undefined){var o=S.tk[k]=S.tk[k]||{};o[b.dataset.t]=o[b.dataset.t]?0:1;save()}
+ else open=open===k?null:k;render()});
+function render(){
+ var es=Object.values(S.log),t=day(),td=es.filter(function(e){return e.d===t}),
+ c=td.filter(function(e){return e.r==='c'}).length,w=td.filter(function(e){return e.r==='w'}).length;
+ document.getElementById('stats').innerHTML='<div><b>'+(c+w)+'</b><span>today</span></div><div><b>'+c+'</b><span>correct</span></div><div><b>'+w+'</b><span>wrong</span></div><div><b>'+(c+w?Math.round(100*c/(c+w)):0)+'%</b><span>accuracy</span></div>';
+ var bars='',mx=1,ds=[];for(var i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);var k=day(d);var n=es.filter(function(e){return e.d===k&&e.r}).length;ds.push([k.slice(8),n]);mx=Math.max(mx,n)}
+ ds.forEach(function(x){bars+='<div>'+x[1]+'<i style="height:'+Math.round(50*x[1]/mx)+'px"></i>'+x[0]+'</div>'});
+ document.getElementById('bars').innerHTML=bars;
+ var h='';Object.keys(CH).forEach(function(sub){var L=chs(sub),tot=0,on=0,rows='';
+  L.forEach(function(ch){var k=sub+'|'+ch,tk=S.tk[k]||{},E=es.filter(function(e){return e.sb===sub&&e.cn===ch}),
+   cc=E.filter(function(e){return e.r==='c'}).length,ww=E.filter(function(e){return e.r==='w'}).length,rv=E.filter(function(e){return e.rv||e.r==='w'});
+   T.forEach(function(x,i){tot++;if(tk[i])on++});
+   rows+='<div class="row"><div class="rn"><span data-k="'+esc(k)+'">'+esc(ch)+'</span><small>'+(cc+ww)+' done'+(cc+ww?' · '+Math.round(100*cc/(cc+ww))+'%':'')+(rv.length?' · 🔖'+rv.length:'')+'</small></div><div class="tk">'+
+   T.map(function(x,i){return '<button class="'+(tk[i]?'on':'')+'" data-k="'+esc(k)+'" data-t="'+i+'">'+x+'</button>'}).join('')+'</div>';
+   if(open===k)rows+='<div class="rv">'+(rv.length?rv.map(function(e){return '<a target="_blank" rel="noopener" href="https://questions.examside.com'+esc(e.path||'')+'">'+(e.r==='w'?'✗ ':'🔖 ')+esc(e.tag||'')+' '+esc(e.q||'')+'</a>'}).join(''):'<span class="mu">Nothing to revisit yet.</span>')+'</div>';
+   rows+='</div>'});
+  h+='<div class="card"><h2>'+sub+' <span class="mu">'+Math.round(100*on/tot)+'%</span></h2><div class="pg"><i style="width:'+(100*on/tot)+'%"></i></div>'+rows+'</div>'});
+ document.getElementById('subs').innerHTML=h;save()}
+render();
+</script></body></html>
