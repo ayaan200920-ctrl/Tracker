@@ -87,7 +87,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp
 document.getElementById('go').onclick=function(){
  var m=document.getElementById('msg'),a;
  try{a=JSON.parse(document.getElementById('imp').value);if(!Array.isArray(a))a=Object.values(a)}catch(e){m.textContent='That is not a copied log.';return}
- var n=0;a.forEach(function(e){if(!e||!e.id)return;
+ var n=0;a.forEach(function(e){if(!e||!e.id)return;if(e.sess){(S.ss=S.ss||{})[e.id]=e;return}
   var sub=e.sb?e.sb.charAt(0).toUpperCase()+e.sb.slice(1):'';if(!CH[sub]){sub=Object.keys(CH).find(function(s){return chs(s).some(function(c){return norm(c)===norm(e.ch||'')})})||'Physics'}
   e.sb=sub;e.cn=match(sub,e.ch||'Unknown');S.log[e.id]=e;n++});
  save();document.getElementById('imp').value='';m.textContent=n+' questions merged.';render()};
@@ -96,10 +96,15 @@ document.getElementById('cp').onclick=function(){var t=document.getElementById('
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-k]');if(!b)return;
  var k=b.dataset.k;if(b.dataset.t!==undefined){var o=S.tk[k]=S.tk[k]||{};o[b.dataset.t]=o[b.dataset.t]?0:1;save()}
  else open=open===k?null:k;render()});
+function fm(s){s=Math.round(s);return Math.floor(s/60)+':'+('0'+s%60).slice(-2)}
+function avgc(E){var t=E.filter(function(e){return e.s>0});return t.length?' · '+fm(t.reduce(function(x,e){return x+e.s},0)/t.length)+'/q':''}
+function TM(td){var t=td.filter(function(e){return e.s>0}),a=t.length?t.reduce(function(x,e){return x+e.s},0)/t.length:0,
+ st=Object.values(S.ss||{}).filter(function(x){return x.d===day()}).reduce(function(x,y){return x+y.dur},0);
+ return '<div><b>'+(a?fm(a):'-')+'</b><span>avg / question</span></div><div><b>'+fm(st)+'</b><span>study time</span></div>'}
 function render(){
  var es=Object.values(S.log),t=day(),td=es.filter(function(e){return e.d===t}),
  c=td.filter(function(e){return e.r==='c'}).length,w=td.filter(function(e){return e.r==='w'}).length;
- document.getElementById('stats').innerHTML='<div><b>'+(c+w)+'</b><span>today</span></div><div><b>'+c+'</b><span>correct</span></div><div><b>'+w+'</b><span>wrong</span></div><div><b>'+(c+w?Math.round(100*c/(c+w)):0)+'%</b><span>accuracy</span></div>';
+ document.getElementById('stats').innerHTML='<div><b>'+(c+w)+'</b><span>today</span></div><div><b>'+c+'</b><span>correct</span></div><div><b>'+w+'</b><span>wrong</span></div><div><b>'+(c+w?Math.round(100*c/(c+w)):0)+'%</b><span>accuracy</span></div>'+TM(td);
  var bars='',mx=1,ds=[];for(var i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);var k=day(d);var n=es.filter(function(e){return e.d===k&&e.r}).length;ds.push([k.slice(8),n]);mx=Math.max(mx,n)}
  ds.forEach(function(x){bars+='<div>'+x[1]+'<i style="height:'+Math.round(50*x[1]/mx)+'px"></i>'+x[0]+'</div>'});
  document.getElementById('bars').innerHTML=bars;
@@ -107,7 +112,7 @@ function render(){
   L.forEach(function(ch){var k=sub+'|'+ch,tk=S.tk[k]||{},E=es.filter(function(e){return e.sb===sub&&e.cn===ch}),
    cc=E.filter(function(e){return e.r==='c'}).length,ww=E.filter(function(e){return e.r==='w'}).length,rv=E.filter(function(e){return e.rv||e.r==='w'});
    T.forEach(function(x,i){tot++;if(tk[i])on++});
-   rows+='<div class="row"><div class="rn"><span data-k="'+esc(k)+'">'+esc(ch)+'</span><small>'+(cc+ww)+' done'+(cc+ww?' · '+Math.round(100*cc/(cc+ww))+'%':'')+(rv.length?' · 🔖'+rv.length:'')+'</small></div><div class="tk">'+
+   rows+='<div class="row"><div class="rn"><span data-k="'+esc(k)+'">'+esc(ch)+'</span><small>'+(cc+ww)+' done'+(cc+ww?' · '+Math.round(100*cc/(cc+ww))+'%':'')+avgc(E)+(rv.length?' · 🔖'+rv.length:'')+'</small></div><div class="tk">'+
    T.map(function(x,i){return '<button class="'+(tk[i]?'on':'')+'" data-k="'+esc(k)+'" data-t="'+i+'">'+x+'</button>'}).join('')+'</div>';
    if(open===k)rows+='<div class="rv">'+(rv.length?rv.map(function(e){return '<a target="_blank" rel="noopener" href="https://questions.examside.com'+esc(e.path||'')+'">'+(e.r==='w'?'✗ ':'🔖 ')+esc(e.tag||'')+' '+esc(e.q||'')+'</a>'}).join(''):'<span class="mu">Nothing to revisit yet.</span>')+'</div>';
    rows+='</div>'});
